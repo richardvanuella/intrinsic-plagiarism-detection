@@ -18,7 +18,7 @@ FOLDER_KORPUS = Path(__file__).parent / "korpus"
 WARNA = {"extreme": "#f4a3a3", "mild": "#fde3a7"}
 
 
-# ---------- fungsi bantu ----------
+# fungsi bantu
 def muat_korpus(file_upload):
     """Return dict {nama_dokumen: path}."""
     dokumen = {}
@@ -96,7 +96,7 @@ def tampilkan_dokumen(judul, hasil, fence, aktif, tampil_teks=True):
                 st.write(h["teks"])
 
 
-# ---------- sidebar ----------
+# sidebar
 st.sidebar.title("Pengaturan")
 upload = st.sidebar.file_uploader("Upload dokumen .txt (opsional)", type="txt", accept_multiple_files=True,
                                   help="Kosongkan untuk memakai folder 'korpus'.")
@@ -105,7 +105,7 @@ mode = st.sidebar.radio("Mode analisis", ["Per dokumen", "Gabungan semua dokumen
                              "Gabungan: fence dihitung dari paragraf semua dokumen penulis.")
 min_fitur = st.sidebar.slider("Paragraf outlier jika ≥ ... fitur menyimpang", 1, 7, 1)
 
-# ---------- konten ----------
+# konten
 st.title("Internal Author Verification")
 st.caption("Deteksi paragraf outlier berbasis fitur stilometri (inner & outer fence). Forensic Text IT9443")
 
