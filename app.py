@@ -1,6 +1,5 @@
 """
-app.py - Antarmuka (Flask) Tugas B: Internal Author Verification / Intrinsic Plagiarism Detection
-Jalankan:  python app.py   lalu buka http://127.0.0.1:5000
+python app.py, buka http://127.0.0.1:5000
 """
 import hashlib
 import re
