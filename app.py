@@ -7,22 +7,32 @@ from pathlib import Path
 
 from flask import Flask, render_template, request
 
-from outlier import deteksi_outlier
-from stilometri import FITUR, normalisasi, pecah_kalimat, proses_teks, tokenisasi
+from outlier import MIN_FITUR_DEFAULT, deteksi_outlier
+from stilometri import FITUR, TANDA_BACA, normalisasi, pecah_kalimat, proses_teks, tokenisasi
 
 app = Flask(__name__)
 
 FOLDER_KORPUS = Path(__file__).parent / "korpus"
 
 LABEL_FITUR = {
-    "freq_koma": "Koma (,)",
-    "freq_titik_koma": "Titik Koma (;)",
-    "freq_seru": "Tanda Seru (!)",
-    "freq_dan_simbol": "Simbol '&'",
+    "tanda_baca": "Tanda Baca",
     "rata_panjang_kalimat": "Panjang Kalimat (kata)",
     "rata_panjang_paragraf": "Panjang Paragraf (kalimat)",
     "type_token_ratio": "Type-Token Ratio (TTR)",
 }
+
+
+LABEL_TANDA = ["Koma (,)", "Titik Koma (;)", "Tanda Seru (!)", "Simbol '&'", "Tanda Tanya (?)"]
+
+
+def baris_fence(fence):
+    """Ratakan fence (tanda_baca berupa list) menjadi (label, fitur, indeks, batas)."""
+    for f in FITUR:
+        if f == "tanda_baca":
+            for i, batas in enumerate(fence[f]):
+                yield f"{LABEL_FITUR[f]}: {LABEL_TANDA[i]}", f, i, batas
+        else:
+            yield LABEL_FITUR[f], f, None, fence[f]
 
 
 def urut_alami(nama):
@@ -63,14 +73,13 @@ def susun_dokumen(nama, hasil, fence, aktif):
     outliers = []
     for h in hasil:
         if h["is_outlier"]:
-            fitur_out = [f for f in FITUR if h["status"][f] in ("mild", "extreme")]
-            outliers.append({
-                "h": h,
-                "fitur_out": [
-                    (LABEL_FITUR[f], jelaskan_penyimpangan(h[f], h["status"][f], fence[f]))
-                    for f in fitur_out
-                ],
-            })
+            fitur_out = []
+            for label, f, i, batas in baris_fence(fence):
+                nilai = h[f] if i is None else h[f][i]
+                st = h["status"][f] if i is None else h["status_tanda"][i]
+                if st in ("mild", "extreme"):
+                    fitur_out.append((label, jelaskan_penyimpangan(nilai, st, batas)))
+            outliers.append({"h": h, "fitur_out": fitur_out})
 
     inspeksi = []
     for h in hasil:
@@ -103,9 +112,9 @@ def susun_dokumen(nama, hasil, fence, aktif):
 def index():
     mode = request.form.get("mode", "Per dokumen")
     try:
-        min_fitur = int(request.form.get("min_fitur", 1))
+        min_fitur = int(request.form.get("min_fitur", MIN_FITUR_DEFAULT))
     except ValueError:
-        min_fitur = 1
+        min_fitur = MIN_FITUR_DEFAULT
     min_fitur = max(1, min(min_fitur, len(FITUR)))
     abaikan_iqr_nol = request.method == "GET" or "abaikan_iqr_nol" in request.form
 
@@ -147,6 +156,9 @@ def index():
         min_fitur=min_fitur,
         abaikan_iqr_nol=abaikan_iqr_nol,
         FITUR=FITUR,
+        LABEL_TANDA=LABEL_TANDA,
+        baris_fence=baris_fence,
+        MIN_FITUR_DEFAULT=MIN_FITUR_DEFAULT,
         LABEL=LABEL_FITUR,
         fence_g=fence_g,
         aktif_g=aktif_g,
@@ -158,4 +170,4 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False, use_reloader=False)

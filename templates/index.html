@@ -8,7 +8,7 @@
 </head>
 <body>
 
-{% macro tabel_fence(fence, aktif) %}
+{% macro tabel_fence(baris, aktif, abaikan) %}
 <div class="table-wrap">
   <table>
     <thead>
@@ -26,10 +26,10 @@
       </tr>
     </thead>
     <tbody>
-      {% for f in FITUR %}{% set d = fence[f] %}
+      {% for label, f, i, d in baris %}
       <tr>
-        <td>{{ LABEL[f] }}</td>
-        <td>{{ 'Aktif' if f in aktif else 'Diabaikan (IQR=0)' }}</td>
+        <td>{{ label }}</td>
+        <td>{{ 'Aktif' if f in aktif and (d['iqr'] > 0 or not abaikan) else 'Diabaikan (IQR=0)' }}</td>
         <td>{{ '%.5f'|format(d['median']) }}</td>
         <td>{{ '%.5f'|format(d['q1']) }}</td>
         <td>{{ '%.5f'|format(d['q3']) }}</td>
@@ -52,7 +52,7 @@
     <p class="subtitle">71241122 - Kevin Nathanael Hariyanto</p>
     <p class="subtitle">71241158 - Justin William</p>
     <p class="subtitle">71241159 - Richard Vanuella</p>
-    <p class="alur"><b>Alur:</b> 1. Normalisasi (huruf kecil) → 2. Segmentasi paragraf/kalimat → 3. Ekstraksi 7 fitur → 4. Deteksi outlier (7 langkah Tukey)</p>
+    <p class="alur"><b>Alur:</b> 1. Normalisasi (huruf kecil) → 2. Segmentasi paragraf/kalimat → 3. Ekstraksi 4 fitur → 4. Deteksi outlier (7 langkah Tukey)</p>
   </header>
 
   <form method="post" enctype="multipart/form-data" class="box">
@@ -71,7 +71,11 @@
 
     <div class="field inline">
       <label for="min_fitur">Batas minimal fitur menyimpang:</label>
-      <input id="min_fitur" type="number" name="min_fitur" min="1" max="{{ FITUR|length }}" value="{{ min_fitur }}">
+      <select id="min_fitur" name="min_fitur">
+        {% for n in range(1, FITUR|length + 1) %}
+        <option value="{{ n }}" {{ 'selected' if n == min_fitur }}>{{ n }} fitur{{ ' (disarankan)' if n == MIN_FITUR_DEFAULT }}</option>
+        {% endfor %}
+      </select>
       <label class="cek"><input type="checkbox" name="abaikan_iqr_nol" {{ 'checked' if abaikan_iqr_nol }}> Abaikan fitur ber-IQR = 0</label>
     </div>
 
@@ -126,7 +130,7 @@
 
       {% if fence_g %}
         <h3>Batas Outlier Gabungan (Mode Gabungan Penulis)</h3>
-        {{ tabel_fence(fence_g, aktif_g) }}
+        {{ tabel_fence(baris_fence(fence_g), aktif_g, abaikan_iqr_nol) }}
       {% endif %}
     </section>
 
@@ -167,8 +171,8 @@
             <p class="catatan">Semua paragraf berada di dalam batas normal.</p>
           {% endfor %}
 
-          <h3>2. Tabel 7 Fitur per Paragraf</h3>
-          <p class="catatan">Kuning = Mild (di luar Inner Fence), Merah = Extreme (di luar Outer Fence).</p>
+          <h3>2. Tabel 4 Fitur per Paragraf</h3>
+          <p class="catatan">Kuning = Mild (di luar Inner Fence), Merah = Extreme (di luar Outer Fence). Urutan list Tanda Baca: {{ LABEL_TANDA|join(' | ') }}.</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -186,7 +190,11 @@
                   <td>P{{ h['paragraf'] }}</td>
                   <td>{{ h['jumlah_kata'] }}</td>
                   {% for f in FITUR %}
+                    {% if f == 'tanda_baca' %}
+                    <td class="{{ h['status'][f] if h['status'][f] in ('mild','extreme') }}">[{% for v in h[f] %}{{ '%.4f'|format(v) }}{{ ', ' if not loop.last }}{% endfor %}]</td>
+                    {% else %}
                     <td class="{{ h['status'][f] if h['status'][f] in ('mild','extreme') }}">{{ '%.4f'|format(h[f]) }}</td>
+                    {% endif %}
                   {% endfor %}
                   <td>{{ h['n_fitur_outlier'] }}</td>
                   <td class="{{ h['level_outlier'] if h['level_outlier'] != 'normal' }}">{{ h['level_outlier']|upper }}</td>
@@ -197,7 +205,7 @@
           </div>
 
           <h3>3. Perhitungan Batas (7 Langkah Tukey)</h3>
-          {{ tabel_fence(d.fence, d.aktif) }}
+          {{ tabel_fence(baris_fence(d.fence), d.aktif, abaikan_iqr_nol) }}
 
           <h3>4. Inspeksi Proses per Paragraf</h3>
           {% for i in d.inspeksi %}
@@ -227,15 +235,17 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {% for f in FITUR %}{% set fb = d.fence[f] %}
+                  {% for label, f, n, fb in baris_fence(d.fence) %}
+                  {% set v = i.h[f] if n is none else i.h[f][n] %}
+                  {% set st = i.h['status'][f] if n is none else i.h['status_tanda'][n] %}
                   <tr>
-                    <td>{{ LABEL[f] }}</td>
-                    <td class="{{ i.h['status'][f] if i.h['status'][f] in ('mild','extreme') }}">{{ '%.5f'|format(i.h[f]) }}</td>
+                    <td>{{ label }}</td>
+                    <td class="{{ st if st in ('mild','extreme') }}">{{ '%.5f'|format(v) }}</td>
                     <td>{{ '%.5f'|format(fb['inner_bawah']) }}</td>
                     <td>{{ '%.5f'|format(fb['inner_atas']) }}</td>
                     <td>{{ '%.5f'|format(fb['outer_bawah']) }}</td>
                     <td>{{ '%.5f'|format(fb['outer_atas']) }}</td>
-                    <td>{{ i.h['status'][f]|upper }}</td>
+                    <td>{{ st|upper }}</td>
                   </tr>
                   {% endfor %}
                 </tbody>

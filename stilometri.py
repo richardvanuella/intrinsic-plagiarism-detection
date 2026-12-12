@@ -1,17 +1,15 @@
 """
 stilometri.py
-Tahap pra-pemrosesan dan ekstraksi 7 fitur stilometri per paragraf (Tugas B).
-Alur: baca file -> normalisasi huruf kecil -> pecah paragraf -> pecah kalimat -> hitung 7 fitur.
+Tahap pra-pemrosesan dan ekstraksi 4 fitur stilometri per paragraf (Tugas B).
+Alur: baca file -> normalisasi huruf kecil -> pecah paragraf -> pecah kalimat -> hitung 4 fitur.
 """
 import re
 from pathlib import Path
 
-# 7 fitur stilometri sesuai ketentuan Tugas B
+# 4 fitur stilometri; "tanda_baca" bertipe list (satu nilai per tanda)
+TANDA_BACA = [",", ";", "!", "&", "?"]
 FITUR = [
-    "freq_koma",              # frekuensi relatif tanda koma (,)
-    "freq_titik_koma",        # frekuensi relatif tanda titik koma (;)
-    "freq_seru",              # frekuensi relatif tanda seru (!)
-    "freq_dan_simbol",        # frekuensi relatif tanda '&'
+    "tanda_baca",             # list frekuensi relatif sesuai urutan TANDA_BACA
     "rata_panjang_kalimat",   # rata-rata jumlah kata per kalimat
     "rata_panjang_paragraf",  # jumlah kalimat dalam paragraf
     "type_token_ratio",       # rasio kata unik terhadap total kata
@@ -55,7 +53,7 @@ def tokenisasi(teks):
 
 
 def ekstrak_fitur(paragraf):
-    """Menghitung 7 fitur stilometri untuk satu paragraf yang sudah huruf kecil."""
+    """Menghitung 4 fitur stilometri untuk satu paragraf yang sudah huruf kecil."""
     token = tokenisasi(paragraf)
     kalimat = pecah_kalimat(paragraf)
     n_token = max(len(token), 1)
@@ -63,10 +61,7 @@ def ekstrak_fitur(paragraf):
     n_char = max(len(paragraf), 1)
 
     return {
-        "freq_koma": paragraf.count(",") / n_char,
-        "freq_titik_koma": paragraf.count(";") / n_char,
-        "freq_seru": paragraf.count("!") / n_char,
-        "freq_dan_simbol": paragraf.count("&") / n_char,
+        "tanda_baca": [paragraf.count(t) / n_char for t in TANDA_BACA],
         "rata_panjang_kalimat": len(token) / n_kalimat,
         "rata_panjang_paragraf": float(len(kalimat)),
         "type_token_ratio": len(set(token)) / n_token,
