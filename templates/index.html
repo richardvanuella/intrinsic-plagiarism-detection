@@ -13,16 +13,8 @@
   <table>
     <thead>
       <tr>
-        <th>Fitur</th>
-        <th>Status</th>
-        <th>Median</th>
-        <th>Q1</th>
-        <th>Q3</th>
-        <th>IQR</th>
-        <th>Inner Bawah</th>
-        <th>Inner Atas</th>
-        <th>Outer Bawah</th>
-        <th>Outer Atas</th>
+        <th>Fitur</th><th>Status</th><th>Median</th><th>Q1</th><th>Q3</th><th>IQR</th>
+        <th>Inner Bawah</th><th>Inner Atas</th><th>Outer Bawah</th><th>Outer Atas</th>
       </tr>
     </thead>
     <tbody>
@@ -45,222 +37,415 @@
 </div>
 {% endmacro %}
 
-<div class="container">
-  <header>
-    <h1>Internal Author Verification</h1>
-    <p class="subtitle">Deteksi Paragraf Outlier (Intrinsic Plagiarism Detection) — Forensic Text (IT9443)</p>
-    <p class="subtitle">71241122 - Kevin Nathanael Hariyanto</p>
-    <p class="subtitle">71241158 - Justin William</p>
-    <p class="subtitle">71241159 - Richard Vanuella</p>
-    <p class="alur"><b>Alur:</b> 1. Normalisasi (huruf kecil) → 2. Segmentasi paragraf/kalimat → 3. Ekstraksi 4 fitur → 4. Deteksi outlier (7 langkah Tukey)</p>
-  </header>
+<div class="layout">
 
-  <form method="post" enctype="multipart/form-data" class="box">
-    <h2>Pengaturan Analisis</h2>
-
-    <div class="field">
-      <label for="files">Upload .txt (opsional, kosongkan untuk baca folder 'korpus'):</label>
-      <input id="files" type="file" name="files" accept=".txt" multiple>
-    </div>
-
-    <div class="field inline">
-      <span>Cakupan Fence:</span>
-      <label><input type="radio" name="mode" value="Per dokumen" {{ 'checked' if mode == 'Per dokumen' }}> Per dokumen</label>
-      <label><input type="radio" name="mode" value="Gabungan dokumen penulis" {{ 'checked' if mode != 'Per dokumen' }}> Gabungan dokumen penulis</label>
-    </div>
-
-    <div class="field inline">
-      <label for="min_fitur">Batas minimal fitur menyimpang:</label>
-      <select id="min_fitur" name="min_fitur">
-        {% for n in range(1, FITUR|length + 1) %}
-        <option value="{{ n }}" {{ 'selected' if n == min_fitur }}>{{ n }} fitur{{ ' (disarankan)' if n == MIN_FITUR_DEFAULT }}</option>
-        {% endfor %}
-      </select>
-      <label class="cek"><input type="checkbox" name="abaikan_iqr_nol" {{ 'checked' if abaikan_iqr_nol }}> Abaikan fitur ber-IQR = 0</label>
-    </div>
-
-    <button type="submit">Analisis</button>
-  </form>
-
-  {% if not docs %}
-    <div class="notice warn">Belum ada dokumen. Simpan file .txt di folder 'korpus' atau upload lewat form.</div>
-  {% else %}
-
-    {% for grup in duplikat %}
-      <div class="notice warn">Isi dokumen identik: <b>{{ grup|join(', ') }}</b>. Cek apakah terupload ganda.</div>
-    {% endfor %}
-
-    <section class="box">
-      <h2>Ringkasan Korpus</h2>
-      <p class="ringkasan">
-        Dokumen dianalisis: <b>{{ n_dok }}</b> ·
-        Total paragraf: <b>{{ total_par }}</b> ·
-        Dokumen dengan outlier: <b>{{ dok_ada_out }} / {{ n_dok }}</b> ·
-        Total paragraf outlier: <b>{{ total_out }}</b>
-      </p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Dokumen</th>
-              <th>Jumlah Paragraf</th>
-              <th>Mild</th>
-              <th>Extreme</th>
-              <th>Total Outlier</th>
-              <th>Status Gaya</th>
-              <th>Paragraf Outlier</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for d in docs %}
-            <tr>
-              <td><b>{{ d.nama }}</b></td>
-              <td>{{ d.n_total }}</td>
-              <td>{{ d.n_mild }}</td>
-              <td>{{ d.n_ext }}</td>
-              <td>{{ d.n_out }}</td>
-              <td class="{{ 'extreme' if d.n_out else 'ok-cell' }}">{{ 'Ada Outlier' if d.n_out else 'Konsisten' }}</td>
-              <td>{% for o in d.outliers %}P{{ o.h['paragraf'] }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
       </div>
+      <div class="brand-name">Internal Author<br>Verification</div>
+    </div>
+    <nav class="nav">
+      <a href="#top" class="active">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard</a>
+      <a href="#pengaturan">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+        Analisis Korpus</a>
+      <a href="#hasil">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg>
+        Hasil Outlier</a>
+      <a href="#detail">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Detail Dokumen</a>
+    </nav>
+  </aside>
 
-      {% if fence_g %}
-        <h3>Batas Outlier Gabungan (Mode Gabungan Penulis)</h3>
-        {{ tabel_fence(baris_fence(fence_g), aktif_g, abaikan_iqr_nol) }}
-      {% endif %}
-    </section>
+  <div class="main" id="top">
+    <header class="topbar">
+      <h1>Internal Author Verification</h1>
+      <p>Deteksi Paragraf Outlier (Intrinsic Plagiarism Detection) — Forensic Text (IT9443)</p>
+      <p class="authors">71241122 Kevin Nathanael Hariyanto · 71241158 Justin William · 71241159 Richard Vanuella</p>
+    </header>
+    <div class="steps">
+      <b>1. Normalisasi</b><span class="arrow">→</span>
+      <b>2. Segmentasi</b><span class="arrow">→</span>
+      <b>3. Ekstraksi Fitur</b><span class="arrow">→</span>
+      <b>4. Deteksi Outlier (Tukey 7-Step)</b>
+    </div>
 
-    <h2 class="judul-bagian">Analisis Dokumen</h2>
+    <div class="content">
 
-    {% for d in docs %}
-    <details class="dokumen">
-      <summary>
-        <b>{{ d.nama }}</b>
-        <span class="meta">{{ d.n_total }} paragraf · {{ d.n_out }} outlier</span>
-      </summary>
+      <!-- ============ Pengaturan ============ -->
+      <form method="post" enctype="multipart/form-data" class="card" id="pengaturan">
+        <h2>Pengaturan Analisis</h2>
+        <div class="settings">
+          <div>
+            <h4>Sumber Data / Korpus</h4>
+            <label class="dropzone" id="dropzone">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6b5648" stroke-width="1.5"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+              <span class="t">Upload berkas .txt atau lepas di sini</span>
+              <span class="s">Maks. 50MB (kosongkan untuk folder 'korpus')</span>
+              <span class="pick">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+                Pilih File</span>
+              <input id="files" type="file" name="files" accept=".txt" multiple>
+            </label>
+            <div id="file-info"></div>
+          </div>
 
-      <div class="isi-dokumen">
-        {% if d.n_total == 0 %}
-          <div class="notice warn">Dokumen kosong / tidak ada paragraf.</div>
-        {% else %}
+          <div>
+            <h4>Parameter Fence &amp; Toleransi</h4>
+            <div class="field">
+              <span class="lbl">Cakupan Fence</span>
+              <div class="radios">
+                <label><input type="radio" name="mode" value="Per dokumen" {{ 'checked' if mode == 'Per dokumen' }}> Per Dokumen</label>
+                <label><input type="radio" name="mode" value="Gabungan dokumen penulis" {{ 'checked' if mode != 'Per dokumen' }}> Gabungan Dokumen Penulis</label>
+              </div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="min_fitur">Batas Minimal Fitur Menyimpang</label>
+              <select id="min_fitur" name="min_fitur">
+                {% for n in range(1, FITUR|length + 1) %}
+                <option value="{{ n }}" {{ 'selected' if n == min_fitur }}>{{ n }} Fitur{{ ' (Disarankan)' if n == MIN_FITUR_DEFAULT }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <label class="check"><input type="checkbox" name="abaikan_iqr_nol" {{ 'checked' if abaikan_iqr_nol }}> Abaikan fitur ber-IQR = 0</label>
+          </div>
 
-          {% if d.n_out == 0 %}
-            <div class="notice ok">Tidak ditemukan paragraf outlier dari {{ d.n_total }} paragraf. Gaya penulisan konsisten.</div>
-          {% else %}
-            <div class="notice warn">Terdeteksi <b>{{ d.n_out }} paragraf outlier</b> dari {{ d.n_total }} paragraf.</div>
-          {% endif %}
-
-          {% set ignored = [] %}
-          {% for f in FITUR %}{% if f not in d.aktif %}{% if ignored.append(LABEL[f]) %}{% endif %}{% endif %}{% endfor %}
-          {% if ignored %}<p class="catatan">Fitur diabaikan (IQR = 0): {{ ignored|join(', ') }}</p>{% endif %}
-
-          <h3>1. Temuan Paragraf Outlier</h3>
-          {% for o in d.outliers %}
-          <details class="sub">
-            <summary>Paragraf {{ o.h['paragraf'] }} [{{ o.h['level_outlier']|upper }}] — {{ o.fitur_out|length }} fitur menyimpang</summary>
-            <ul>
-              {% for label, penjelasan in o.fitur_out %}<li><b>{{ label }}</b>: {{ penjelasan }}</li>{% endfor %}
+          <div>
+            <button type="submit" class="btn-primary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
+              Mulai Analisis</button>
+            <ul class="mini-stats">
+              <li>Total Paragraf: <b>{{ total_par }}</b></li>
+              <li>Dokumen dengan Outlier: <span class="badge {{ 'out' if dok_ada_out else 'ok' }}">{{ dok_ada_out }} / {{ n_dok }}</span></li>
+              <li>Total Paragraf Outlier: <b>{{ total_out }}</b></li>
             </ul>
-            <pre>{{ o.h['teks'] }}</pre>
-          </details>
-          {% else %}
-            <p class="catatan">Semua paragraf berada di dalam batas normal.</p>
-          {% endfor %}
+          </div>
+        </div>
+      </form>
 
-          <h3>2. Tabel 4 Fitur per Paragraf</h3>
-          <p class="catatan">Kuning = Mild (di luar Inner Fence), Merah = Extreme (di luar Outer Fence). Urutan list Tanda Baca: {{ LABEL_TANDA|join(' | ') }}.</p>
+      {% if not docs %}
+        <div class="notice warn">Belum ada dokumen. Simpan file .txt di folder 'korpus' atau upload lewat form.</div>
+      {% else %}
+
+        {% for grup in duplikat %}
+          <div class="notice warn">Isi dokumen identik: <b>{{ grup|join(', ') }}</b>. Cek apakah terupload ganda.</div>
+        {% endfor %}
+
+        <!-- ============ Ringkasan ============ -->
+        <h2 class="section-title">Ringkasan Analisis Korpus</h2>
+        <div class="metrics">
+          <div class="metric"><div class="v">{{ n_dok }}</div><div class="l">Total Dokumen Dianalisis</div></div>
+          <div class="metric"><div class="v">{{ total_par }}</div><div class="l">Total Paragraf</div></div>
+          <div class="metric"><div class="v">{{ dok_ada_out }} / {{ n_dok }}
+            {% if dok_ada_out %}<span class="badge out">Ada Outlier</span>{% else %}<span class="badge ok">Konsisten</span>{% endif %}</div>
+            <div class="l">Dokumen dengan Outlier</div></div>
+          <div class="metric"><div class="v">{{ total_out }}
+            {% if total_out %}<span class="badge warn">⚠ Warning</span>{% endif %}</div>
+            <div class="l">Total Paragraf Outlier</div></div>
+        </div>
+
+        <!-- ============ Hasil per dokumen ============ -->
+        <section class="card" id="hasil" style="margin-top:24px">
+          <div class="toolbar">
+            <h2>Hasil Deteksi Outlier per Dokumen</h2>
+            <div class="tools">
+              <input class="search" id="cari" type="search" placeholder="Cari dokumen...">
+              <select id="filter-status" style="width:auto">
+                <option value="">Semua Status</option>
+                <option value="Ada Outlier">Ada Outlier</option>
+                <option value="Konsisten">Konsisten</option>
+              </select>
+              <button type="button" class="btn" id="ekspor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>
+                Ekspor CSV</button>
+            </div>
+          </div>
+
           <div class="table-wrap">
-            <table>
+            <table id="tabel-hasil">
               <thead>
                 <tr>
-                  <th>Paragraf</th>
-                  <th>Kata</th>
-                  {% for f in FITUR %}<th>{{ LABEL[f] }}</th>{% endfor %}
-                  <th>Fitur Menyimpang</th>
-                  <th>Status</th>
+                  <th>Nama Dokumen</th><th>Jumlah Paragraf</th><th>Mild Outlier</th>
+                  <th>Extreme Outlier</th><th>Total Outlier</th><th>Status</th><th>Paragraf Outlier (ID)</th>
                 </tr>
               </thead>
               <tbody>
-                {% for h in d.hasil %}
-                <tr>
-                  <td>P{{ h['paragraf'] }}</td>
-                  <td>{{ h['jumlah_kata'] }}</td>
-                  {% for f in FITUR %}
-                    {% if f == 'tanda_baca' %}
-                    <td class="{{ h['status'][f] if h['status'][f] in ('mild','extreme') }}">[{% for v in h[f] %}{{ '%.4f'|format(v) }}{{ ', ' if not loop.last }}{% endfor %}]</td>
-                    {% else %}
-                    <td class="{{ h['status'][f] if h['status'][f] in ('mild','extreme') }}">{{ '%.4f'|format(h[f]) }}</td>
-                    {% endif %}
-                  {% endfor %}
-                  <td>{{ h['n_fitur_outlier'] }}</td>
-                  <td class="{{ h['level_outlier'] if h['level_outlier'] != 'normal' }}">{{ h['level_outlier']|upper }}</td>
+                {% for d in docs %}
+                <tr data-nama="{{ d.nama|lower }}" data-status="{{ 'Ada Outlier' if d.n_out else 'Konsisten' }}">
+                  <td><a class="doc-link" href="#detail" data-idx="{{ loop.index0 }}">{{ d.nama }}</a></td>
+                  <td>{{ d.n_total }}</td>
+                  <td>{{ d.n_mild }}</td>
+                  <td>{{ d.n_ext }}</td>
+                  <td>{{ d.n_out }}</td>
+                  <td><span class="badge {{ 'out' if d.n_out else 'ok' }}">{{ 'Ada Outlier' if d.n_out else 'Konsisten' }}</span></td>
+                  <td>{% for o in d.outliers %}P{{ o.h['paragraf'] }}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</td>
                 </tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
+          <div class="table-foot">
+            <span id="info-tabel"></span>
+            <div class="pager" id="pager"></div>
+          </div>
 
-          <h3>3. Perhitungan Batas (7 Langkah Tukey)</h3>
-          {{ tabel_fence(baris_fence(d.fence), d.aktif, abaikan_iqr_nol) }}
+          {% if fence_g %}
+            <h3>Batas Outlier Gabungan (Mode Gabungan Penulis)</h3>
+            {{ tabel_fence(baris_fence(fence_g), aktif_g, abaikan_iqr_nol) }}
+          {% endif %}
+        </section>
 
-          <h3>4. Inspeksi Proses per Paragraf</h3>
-          {% for i in d.inspeksi %}
-          <details class="sub">
-            <summary>Paragraf {{ i.h['paragraf'] }} ({{ i.h['level_outlier']|upper if i.h['is_outlier'] else 'Normal' }})</summary>
-            <p><b>Tahap 1 — Normalisasi (huruf kecil)</b></p>
-            <p class="catatan">Asli:</p>
-            <pre>{{ i.h['teks'] }}</pre>
-            <p class="catatan">Lowercase:</p>
-            <pre>{{ i.lower }}</pre>
+        <!-- ============ Detail ============ -->
+        <section class="card" id="detail" style="margin-top:24px">
+          <div class="detail-head">
+            <h2>Detail Analisis Dokumen</h2>
+            <select id="pilih-dok">
+              {% for d in docs %}<option value="{{ loop.index0 }}">{{ d.nama }}</option>{% endfor %}
+            </select>
+          </div>
 
-            <p><b>Tahap 2 — Segmentasi:</b> {{ i.kalimat|length }} kalimat, {{ i.n_token }} kata, {{ i.n_unik }} kata unik</p>
-            <ol>{% for k in i.kalimat %}<li>{{ k }}</li>{% endfor %}</ol>
+          {% for d in docs %}
+          {% set di = loop.index0 %}
+          <div class="doc-panel {{ 'show' if loop.first }}" data-idx="{{ di }}">
+            <p class="catatan" style="font-size:14px;color:var(--ink);font-weight:600;margin-top:14px">
+              {{ d.nama }} — {{ d.n_total }} Paragraf, {{ d.n_out }} Outlier
+              <span class="catatan" style="font-weight:400">({{ d.n_mild }} mild · {{ d.n_ext }} extreme)</span></p>
 
-            <p><b>Tahap 3 & 4 — Nilai fitur vs fence</b></p>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Fitur</th>
-                    <th>Nilai</th>
-                    <th>Inner Bawah</th>
-                    <th>Inner Atas</th>
-                    <th>Outer Bawah</th>
-                    <th>Outer Atas</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for label, f, n, fb in baris_fence(d.fence) %}
-                  {% set v = i.h[f] if n is none else i.h[f][n] %}
-                  {% set st = i.h['status'][f] if n is none else i.h['status_tanda'][n] %}
-                  <tr>
-                    <td>{{ label }}</td>
-                    <td class="{{ st if st in ('mild','extreme') }}">{{ '%.5f'|format(v) }}</td>
-                    <td>{{ '%.5f'|format(fb['inner_bawah']) }}</td>
-                    <td>{{ '%.5f'|format(fb['inner_atas']) }}</td>
-                    <td>{{ '%.5f'|format(fb['outer_bawah']) }}</td>
-                    <td>{{ '%.5f'|format(fb['outer_atas']) }}</td>
-                    <td>{{ st|upper }}</td>
-                  </tr>
+            {% if d.n_total == 0 %}
+              <div class="notice warn">Dokumen kosong / tidak ada paragraf.</div>
+            {% else %}
+
+              <div class="timeline">
+                {% for h in d.hasil %}
+                <a class="tl {{ h['level_outlier'] if h['is_outlier'] }}" href="#p-{{ di }}-{{ h['paragraf'] }}"
+                   data-target="p-{{ di }}-{{ h['paragraf'] }}" title="Paragraf {{ h['paragraf'] }}: {{ h['level_outlier']|upper }}">
+                  <i></i>P{{ h['paragraf'] }}</a>
+                {% endfor %}
+              </div>
+              <div class="legend"><span>Normal</span><span class="m">Mild</span><span class="e">Extreme</span></div>
+
+              {% if d.n_out == 0 %}
+                <div class="notice ok">Tidak ditemukan paragraf outlier dari {{ d.n_total }} paragraf. Gaya penulisan konsisten.</div>
+              {% else %}
+                <div class="notice warn">Terdeteksi <b>{{ d.n_out }} paragraf outlier</b> dari {{ d.n_total }} paragraf.</div>
+              {% endif %}
+
+              {% set ignored = [] %}
+              {% for f in FITUR %}{% if f not in d.aktif %}{% if ignored.append(LABEL[f]) %}{% endif %}{% endif %}{% endfor %}
+              {% if ignored %}<p class="catatan">Fitur diabaikan (IQR = 0): {{ ignored|join(', ') }}</p>{% endif %}
+
+              <details class="blok" {{ 'open' if d.n_out }}>
+                <summary>1. Temuan Paragraf Outlier</summary>
+                <div class="inner">
+                  {% for o in d.outliers %}
+                  <details class="sub">
+                    <summary>Paragraf {{ o.h['paragraf'] }}
+                      <span class="badge {{ o.h['level_outlier'] }}">{{ o.h['level_outlier']|upper }}</span>
+                      — {{ o.fitur_out|length }} fitur menyimpang</summary>
+                    <div class="inner">
+                      <ul>{% for label, penjelasan in o.fitur_out %}<li><b>{{ label }}</b>: {{ penjelasan }}</li>{% endfor %}</ul>
+                      <pre>{{ o.h['teks'] }}</pre>
+                    </div>
+                  </details>
+                  {% else %}
+                    <p class="catatan">Semua paragraf berada di dalam batas normal.</p>
                   {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          </details>
+                </div>
+              </details>
+
+              <details class="blok">
+                <summary>2. Tabel 4 Fitur per Paragraf</summary>
+                <div class="inner">
+                  <p class="catatan">Kuning = Mild (di luar Inner Fence), Merah = Extreme (di luar Outer Fence). Urutan list Tanda Baca: {{ LABEL_TANDA|join(' | ') }}.</p>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Paragraf</th><th>Kata</th>
+                          {% for f in FITUR %}<th>{{ LABEL[f] }}</th>{% endfor %}
+                          <th>Fitur Menyimpang</th><th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for h in d.hasil %}
+                        <tr>
+                          <td>P{{ h['paragraf'] }}</td>
+                          <td>{{ h['jumlah_kata'] }}</td>
+                          {% for f in FITUR %}
+                            {% if f == 'tanda_baca' %}
+                            <td class="{{ h['status'][f] if h['status'][f] in ('mild','extreme') }}">[{% for v in h[f] %}{{ '%.4f'|format(v) }}{{ ', ' if not loop.last }}{% endfor %}]</td>
+                            {% else %}
+                            <td class="{{ h['status'][f] if h['status'][f] in ('mild','extreme') }}">{{ '%.4f'|format(h[f]) }}</td>
+                            {% endif %}
+                          {% endfor %}
+                          <td>{{ h['n_fitur_outlier'] }}</td>
+                          <td><span class="badge {{ h['level_outlier'] }}">{{ h['level_outlier']|upper }}</span></td>
+                        </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+
+              <details class="blok">
+                <summary>3. Perhitungan Batas (7 Langkah Tukey)</summary>
+                <div class="inner">{{ tabel_fence(baris_fence(d.fence), d.aktif, abaikan_iqr_nol) }}</div>
+              </details>
+
+              <details class="blok">
+                <summary>4. Inspeksi Proses per Paragraf</summary>
+                <div class="inner">
+                  {% for i in d.inspeksi %}
+                  <details class="sub" id="p-{{ di }}-{{ i.h['paragraf'] }}">
+                    <summary>Paragraf {{ i.h['paragraf'] }}
+                      <span class="badge {{ i.h['level_outlier'] if i.h['is_outlier'] else 'normal' }}">{{ i.h['level_outlier']|upper if i.h['is_outlier'] else 'NORMAL' }}</span></summary>
+                    <div class="inner">
+                      <p><b>Tahap 1 — Normalisasi (huruf kecil)</b></p>
+                      <p class="catatan">Asli:</p>
+                      <pre>{{ i.h['teks'] }}</pre>
+                      <p class="catatan">Lowercase:</p>
+                      <pre>{{ i.lower }}</pre>
+
+                      <p><b>Tahap 2 — Segmentasi:</b> {{ i.kalimat|length }} kalimat, {{ i.n_token }} kata, {{ i.n_unik }} kata unik</p>
+                      <ol>{% for k in i.kalimat %}<li>{{ k }}</li>{% endfor %}</ol>
+
+                      <p><b>Tahap 3 &amp; 4 — Nilai fitur vs fence</b></p>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr><th>Fitur</th><th>Nilai</th><th>Inner Bawah</th><th>Inner Atas</th><th>Outer Bawah</th><th>Outer Atas</th><th>Status</th></tr>
+                          </thead>
+                          <tbody>
+                            {% for label, f, n, fb in baris_fence(d.fence) %}
+                            {% set v = i.h[f] if n is none else i.h[f][n] %}
+                            {% set st = i.h['status'][f] if n is none else i.h['status_tanda'][n] %}
+                            <tr>
+                              <td>{{ label }}</td>
+                              <td class="{{ st if st in ('mild','extreme') }}">{{ '%.5f'|format(v) }}</td>
+                              <td>{{ '%.5f'|format(fb['inner_bawah']) }}</td>
+                              <td>{{ '%.5f'|format(fb['inner_atas']) }}</td>
+                              <td>{{ '%.5f'|format(fb['outer_bawah']) }}</td>
+                              <td>{{ '%.5f'|format(fb['outer_atas']) }}</td>
+                              <td>{{ st|upper }}</td>
+                            </tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </details>
+                  {% endfor %}
+                </div>
+              </details>
+
+            {% endif %}
+          </div>
           {% endfor %}
+        </section>
 
-        {% endif %}
-      </div>
-    </details>
-    {% endfor %}
-
-  {% endif %}
+      {% endif %}
+    </div>
+  </div>
 </div>
 
+<script>
+(function () {
+  // ---- Dropzone ----
+  var input = document.getElementById('files'), dz = document.getElementById('dropzone'),
+      info = document.getElementById('file-info');
+  function showFiles() {
+    info.textContent = input.files.length ? input.files.length + ' file dipilih: ' +
+      Array.prototype.map.call(input.files, function (f) { return f.name; }).slice(0, 3).join(', ') +
+      (input.files.length > 3 ? ', …' : '') : '';
+  }
+  input.addEventListener('change', showFiles);
+  ['dragenter', 'dragover'].forEach(function (e) {
+    dz.addEventListener(e, function (ev) { ev.preventDefault(); dz.classList.add('drag'); });
+  });
+  ['dragleave', 'drop'].forEach(function (e) {
+    dz.addEventListener(e, function (ev) { ev.preventDefault(); dz.classList.remove('drag'); });
+  });
+  dz.addEventListener('drop', function (ev) {
+    var dt = new DataTransfer();
+    Array.prototype.forEach.call(ev.dataTransfer.files, function (f) {
+      if (/\.txt$/i.test(f.name)) dt.items.add(f);
+    });
+    if (dt.files.length) { input.files = dt.files; showFiles(); }
+  });
+
+  // ---- Tabel hasil: cari, filter, paginasi, ekspor ----
+  var tbl = document.getElementById('tabel-hasil');
+  if (!tbl) return;
+  var rows = Array.prototype.slice.call(tbl.tBodies[0].rows), PER = 10, page = 1, shown = rows;
+  var cari = document.getElementById('cari'), filt = document.getElementById('filter-status'),
+      infoT = document.getElementById('info-tabel'), pager = document.getElementById('pager');
+
+  function render() {
+    var q = cari.value.trim().toLowerCase(), s = filt.value;
+    shown = rows.filter(function (r) {
+      return (!q || r.dataset.nama.indexOf(q) > -1) && (!s || r.dataset.status === s);
+    });
+    var pages = Math.max(1, Math.ceil(shown.length / PER));
+    page = Math.min(page, pages);
+    var a = (page - 1) * PER, b = a + PER;
+    rows.forEach(function (r) { r.style.display = 'none'; });
+    shown.slice(a, b).forEach(function (r) { r.style.display = ''; });
+    infoT.textContent = shown.length
+      ? 'Menampilkan ' + (a + 1) + '-' + Math.min(b, shown.length) + ' dari ' + shown.length + ' dokumen'
+      : 'Tidak ada dokumen yang cocok';
+    pager.innerHTML = '';
+    function btn(txt, p, dis, cur) {
+      var e = document.createElement('button'); e.type = 'button'; e.textContent = txt;
+      e.disabled = dis; if (cur) e.className = 'cur';
+      e.onclick = function () { page = p; render(); }; pager.appendChild(e);
+    }
+    btn('‹', page - 1, page === 1);
+    for (var i = 1; i <= pages; i++) btn(i, i, false, i === page);
+    btn('›', page + 1, page === pages);
+  }
+  cari.addEventListener('input', function () { page = 1; render(); });
+  filt.addEventListener('change', function () { page = 1; render(); });
+  render();
+
+  document.getElementById('ekspor').addEventListener('click', function () {
+    function esc(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+    var head = Array.prototype.map.call(tbl.tHead.rows[0].cells, function (c) { return esc(c.textContent.trim()); });
+    var lines = [head.join(',')];
+    shown.forEach(function (r) {
+      lines.push(Array.prototype.map.call(r.cells, function (c) { return esc(c.textContent.trim()); }).join(','));
+    });
+    var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'hasil_analisis_outlier.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  // ---- Detail dokumen ----
+  var sel = document.getElementById('pilih-dok'), panels = document.querySelectorAll('.doc-panel');
+  function pilih(i) {
+    sel.value = i;
+    Array.prototype.forEach.call(panels, function (p) { p.classList.toggle('show', p.dataset.idx === String(i)); });
+  }
+  sel.addEventListener('change', function () { pilih(sel.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('.doc-link'), function (a) {
+    a.addEventListener('click', function () { pilih(a.dataset.idx); });
+  });
+  // klik blok timeline -> buka inspeksi paragraf terkait
+  Array.prototype.forEach.call(document.querySelectorAll('.tl'), function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var el = document.getElementById(a.dataset.target); if (!el) return;
+      var blok = el.closest('details.blok'); if (blok) blok.open = true;
+      el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+})();
+</script>
 </body>
 </html>

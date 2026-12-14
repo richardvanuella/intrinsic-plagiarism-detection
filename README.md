@@ -8,6 +8,6 @@ Anggota:
 2. 71241158 - Justin William
 3. 71241159 - Richard Vanuella
 
-Cara jalan: pip install -r requirements.txt, lalu streamlit run app.py
+Cara jalan: pip install -r requirements.txt, lalu python app.py dan buka http://127.0.0.1:5000
 
 Dokumen .txt ada di folder korpus.
