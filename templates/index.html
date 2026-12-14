@@ -380,6 +380,31 @@
     if (dt.files.length) { input.files = dt.files; showFiles(); }
   });
 
+  // ---- Sidebar: menu aktif mengikuti klik dan scroll ----
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+  var items = links.map(function (a) {
+    return { a: a, el: document.getElementById(a.getAttribute('href').slice(1)) };
+  }).filter(function (x) { return x.el; });
+
+  function setActive(a) {
+    links.forEach(function (l) { l.classList.toggle('active', l === a); });
+  }
+  function onScroll() {
+    var y = window.scrollY + 140, current = items[0];
+    items.forEach(function (x) {
+      if (x.el.getBoundingClientRect().top + window.scrollY <= y) current = x;
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      current = items[items.length - 1];
+    }
+    if (current) setActive(current.a);
+  }
+  links.forEach(function (a) {
+    a.addEventListener('click', function () { setActive(a); });
+  });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
   // ---- Tabel hasil: cari, filter, paginasi, ekspor ----
   var tbl = document.getElementById('tabel-hasil');
   if (!tbl) return;
@@ -421,7 +446,7 @@
     shown.forEach(function (r) {
       lines.push(Array.prototype.map.call(r.cells, function (c) { return esc(c.textContent.trim()); }).join(','));
     });
-    var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = 'hasil_analisis_outlier.csv'; a.click(); URL.revokeObjectURL(a.href);
   });
@@ -436,7 +461,6 @@
   Array.prototype.forEach.call(document.querySelectorAll('.doc-link'), function (a) {
     a.addEventListener('click', function () { pilih(a.dataset.idx); });
   });
-  // klik blok timeline -> buka inspeksi paragraf terkait
   Array.prototype.forEach.call(document.querySelectorAll('.tl'), function (a) {
     a.addEventListener('click', function (ev) {
       ev.preventDefault();
